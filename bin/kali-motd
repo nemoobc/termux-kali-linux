@@ -1,0 +1,116 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# kali-motd - Banner login ala Kali Linux asli (/usr/bin/kali-motd).
+# Tampil saat shell interaktif dimulai. Meniru MOTD dinamis Kali Linux yang
+# berbentuk KOTAK (┏━ ... ┃ ... ┗━) berisi pesan + info sistem.
+# Aman: murni bash + ANSI, tanpa bundel berat.
+
+# ---------- warna (palet Kali) ----------
+BOLD=$'\033[1m'
+RESET=$'\033[0m'
+NAMECOL=$'\033[38;5;39m'    # biru terang (nama user/host)
+BLUE=$'\033[38;5;33m'       # biru (box border + dragon)
+GREEN=$'\033[38;5;113m'
+CYAN=$'\033[38;5;45m'
+WHITE=$'\033[38;5;255m'
+GREY=$'\033[38;5;244m'
+RED=$'\033[38;5;203m'
+DIM=$'\033[2m'
+
+# ---------- koleksi info ----------
+_uptime(){
+  local s d h m t
+  s=$(awk '{print int($1)}' /proc/uptime 2>/dev/null); [ -z "$s" ] && s=0
+  d=$((s/86400)); h=$((s/3600%24)); m=$((s/60%60)); t=""
+  [ "$d" -gt 0 ] && t+="${d}d "; [ "$h" -gt 0 ] && t+="${h}h "; t+="${m}m"
+  printf '%s' "$t"
+}
+_model(){ local b m; b=$(getprop ro.product.brand 2>/dev/null); m=$(getprop ro.product.model 2>/dev/null); [ -n "$b$m" ] && printf '%s' "$b $m" | xargs || echo "Android"; }
+_arch(){ uname -m 2>/dev/null; }
+_user(){ id -un 2>/dev/null || echo "$USER"; }
+_host(){ hostname 2>/dev/null || echo "localhost"; }
+
+USERN=$(_user)
+HOSTN=$(_host)
+MODEL="$(_model)"
+# kernel dipersingkat: ambil hanya nomor release (tanpa tanggal/flavour panjang)
+KERNEL="$(uname -r 2>/dev/null | sed 's/-.*//')"
+UPTIME="$(_uptime)"
+MEM="$(free -h 2>/dev/null | awk '/^Mem:/{print $3}')"
+DATE="$(date '+%a %d %b' 2>/dev/null)"
+
+# ---------- baris isi (label + nilai) ----------
+rows=(
+  "user    ${USERN}@${HOSTN}"
+  "kernel  ${KERNEL}"
+  "uptime  ${UPTIME}"
+  "mem     ${MEM}"
+  "date    ${DATE}"
+)
+
+# Kayak prompt Kali post-login pakai dua baris
+kali_prompt_logo(){
+  printf '%b\n' "   ${BLUE}┌─[${BOLD}${NAMECOL}${USERN}${RESET}${BLUE}@${BOLD}${NAMECOL}${HOSTN}${RESET}${BLUE}]-[${BOLD}${GREY}~${RESET}${BLUE}]"
+  printf '%b\n' "   ${BLUE}└─${GREEN}"
+}
+
+# lebar isi kotak (global, sama buat semua baris biar sejajar)
+inner=0
+
+# hitung lebar teks tanpa kode ANSI (jumlah karakter, bukan byte)
+# dianggap 1 per karakter (box drawing, ㉿, ASCII) — selaras dengan rendering Termux
+_plain_len(){
+  local p; p=$(printf '%s' "$1" | sed -r 's/\x1b\[[0-9;]*m//g')
+  printf '%s' "${#p}"
+}
+
+# render satu baris kotak isi:  "   | <konten pad ke inner> |"
+# border kanan selalu di kolom (3 + 1 + 1 + inner + 1 + 1)
+_box_line(){
+  local content="$1"
+  local vlen; vlen=$(_plain_len "$content")
+  local pad=$(( inner - vlen ))
+  printf "   ${CYAN}${v}${RESET} %b" "$content"
+  local i; for ((i=0;i<pad;i++)); do printf ' '; done
+  printf " ${CYAN}${v}${RESET}\n"
+}
+
+# render border atas/bawah:  "   + (inner+2)x- +"
+# total = 3 + 1 + (inner+2) + 1 = inner+7, sama dengan _box_line
+_box_hr(){
+  local i; printf "   ${CYAN}${tl}"; for ((i=0;i<inner+2;i++)); do printf '%s' "$h"; done; printf "${tr}${RESET}\n"
+}
+
+main(){
+  printf "\n"
+  local i
+  local tl='┏' tr='┓' bl='┗' br='┛' h='━' v='┃'
+  # lebar konten = baris info terpanjang (tanpa ANSI)
+  local maxw=0 len
+  for r in "${rows[@]}"; do
+    len=${#r}
+    [ "$len" -gt "$maxw" ] && maxw=$len
+  done
+  inner=$((maxw + 2))
+
+  _box_hr
+
+  # --- judul KALI LINUX ---
+  local tit="${BOLD}${WHITE}K${RESET}${BOLD}${GREEN}A${RESET}${BOLD}${CYAN}L${RESET}${BOLD}${WHITE}I${RESET}${BOLD}${CYAN} LINUX${RESET}"
+  _box_line "$tit"
+
+  # --- subjudul kayak prompt neo Kali (ASCII murni biar sejajar) ---
+  local sub="${BOLD}${NAMECOL}kali@kali${RESET} ${GREY}[~]${RESET}"
+  _box_line "${BOLD}${GREEN}welcome:${RESET} $sub"
+
+  # --- info sistem ---
+  for r in "${rows[@]}"; do
+    local key="${r%% *}"; local val="${r#* }"
+    _box_line "${BOLD}${GREEN}${key}:${RESET} ${WHITE}${val}${RESET}"
+  done
+
+  # --- baris bawah ---
+  printf "   ${CYAN}${bl}"; for ((i=0;i<inner+2;i++)); do printf '%s' "$h"; done; printf "${br}${RESET}\n"
+  printf "\n"
+}
+
+main "$@"
