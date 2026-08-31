@@ -57,6 +57,8 @@ curl -sL https://raw.githubusercontent.com/nemoobc/termux-kali-linux/main/autode
 source ~/.bashrc        # atau tutup & buka Termux
 ```
 
+> Installer otomatis backup `.bashrc` lama sebelum edit.
+
 ---
 
 ## 🖥️ Penggunaan
@@ -75,8 +77,10 @@ source ~/.bashrc        # atau tutup & buka Termux
 termux-kali-linux/
 ├── bin/
 │   └── kali-motd        # Kotak info ala Kali Linux
-├── autodev-kicker.sh    # Installer (mengonfigurasi ~/.bashrc)
+├── autodev-kicker.sh    # Installer
+├── uninstall.sh         # Uninstaller
 ├── README.md            # Dokumentasi
+├── LICENSE              # MIT License
 └── .gitignore
 ```
 
@@ -99,9 +103,11 @@ termux-kali-linux/
 ## 🗑️ Uninstall
 
 ```bash
-rm -rf ~/.kali-termux
-rm -f /data/data/com.termux/files/usr/bin/kali-motd
-# Hapus baris AUTODEV di ~/.bashrc (atau rename ~/.bashrc lalu buat baru)
+# Download uninstall.sh lalu jalankan:
+curl -sL https://raw.githubusercontent.com/nemoobc/termux-kali-linux/main/uninstall.sh | bash
+
+# Atau jika masih punya clone:
+bash uninstall.sh
 ```
 
 ---

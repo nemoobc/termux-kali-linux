@@ -1,0 +1,7 @@
+*.swp
+*.swo
+*.bak
+*.backup
+.DS_Store
+Thumbs.db
+*.tmp
